@@ -91,6 +91,29 @@
                             </div>
                         </div>
 
+<style>
+.mark-symbol {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 50px;
+    height: 50px;
+    border-radius: 8px;
+    font-size: 1.8rem;
+    font-weight: bold;
+    color: white;
+    margin-right: 0.75rem;
+}
+
+.mark-symbol.correct {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+}
+
+.mark-symbol.incorrect {
+    background: linear-gradient(135deg, #dc3545 0%, #ff6b6b 100%);
+}
+</style>
+
                         <div class="d-grid gap-2 mt-3">
                             <a href="{% url 'trainapp:download_marked_pdf' submission.id %}" class="btn btn-primary" download>
                                 <i class="fas fa-download"></i> Download Marked PDF

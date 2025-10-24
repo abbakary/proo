@@ -2,31 +2,145 @@
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <div class="container-fluid">
-  <div class="page-title">
-    <div class="row">
-      <div class="col-6"><h4>{{ title }}</h4></div>
-      <div class="col-6 text-end"><a class="btn btn-outline-secondary" href="{% url 'trainapp:notification_list' %}">Back</a></div>
+  <!-- Page Header -->
+  <div class="page-header mb-4">
+    <div class="row align-items-center">
+      <div class="col-md-6">
+        <h1 class="h3 mb-0">{{ title }}</h1>
+        <p class="text-muted mb-0">Create and send notifications to users</p>
+      </div>
+      <div class="col-md-6 text-md-end">
+        <a class="btn btn-outline-secondary" href="{% url 'trainapp:notification_list' %}">
+          <i class="bi bi-arrow-left me-2"></i>Back to Notifications
+        </a>
+      </div>
     </div>
   </div>
-  <div class="card">
+
+  <!-- Form Card -->
+  <div class="card shadow-sm">
+    <div class="card-header bg-light py-3">
+      <h5 class="card-title mb-0">Notification Details</h5>
+    </div>
     <div class="card-body">
-      <form method="post" enctype="multipart/form-data" novalidate>
+      <form method="post" enctype="multipart/form-data" novalidate id="notification-form">
         {% csrf_token %}
-        <div class="row g-3">
+        
+        <!-- Form Fields -->
+        <div class="row g-4">
           {% for field in form %}
             <div class="col-md-6">
-              <label class="form-label">{{ field.label }}</label>
-              {{ field }}
-              {% if field.help_text %}<div class="text-muted small">{{ field.help_text }}</div>{% endif %}
-              {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+              <div class="form-group">
+                <label class="form-label fw-semibold">{{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}</label>
+                
+                <!-- Special handling for different field types -->
+                {% if field.field.widget.input_type == 'checkbox' %}
+                  <div class="form-check mt-2">
+                    {{ field }}
+                    <label class="form-check-label" for="{{ field.id_for_label }}">
+                      {{ field.help_text|default:field.label }}
+                    </label>
+                  </div>
+                {% else %}
+                  {{ field }}
+                {% endif %}
+                
+                <!-- Help text and errors -->
+                {% if field.help_text and field.field.widget.input_type != 'checkbox' %}
+                  <div class="form-text text-muted small">{{ field.help_text }}</div>
+                {% endif %}
+                
+                {% if field.errors %}
+                  <div class="invalid-feedback d-block small">{{ field.errors|striptags }}</div>
+                {% endif %}
+              </div>
             </div>
           {% endfor %}
         </div>
-        <div class="mt-3">
-          <button class="btn btn-primary" type="submit">Send</button>
+        
+        <!-- Form Actions -->
+        <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+          <a class="btn btn-outline-secondary" href="{% url 'trainapp:notification_list' %}">
+            <i class="bi bi-x-circle me-2"></i>Cancel
+          </a>
+          <div>
+            <button type="button" class="btn btn-outline-primary me-2" id="preview-btn">
+              <i class="bi bi-eye me-2"></i>Preview
+            </button>
+            <button class="btn btn-primary" type="submit">
+              <i class="bi bi-send me-2"></i>Send Notification
+            </button>
+          </div>
         </div>
       </form>
     </div>
   </div>
 </div>
+
+<!-- Preview Modal -->
+<div class="modal fade" id="previewModal" tabindex="-1" aria-labelledby="previewModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="previewModalLabel">Notification Preview</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="preview-content">
+        <!-- Preview content will be inserted here -->
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    // Add Bootstrap form styling to all form inputs
+    const formInputs = document.querySelectorAll('#notification-form input, #notification-form select, #notification-form textarea');
+    formInputs.forEach(input => {
+      if (input.type !== 'checkbox' && input.type !== 'radio') {
+        input.classList.add('form-control');
+      } else if (input.type === 'checkbox') {
+        input.classList.add('form-check-input');
+      }
+    });
+    
+    // Preview functionality
+    const previewBtn = document.getElementById('preview-btn');
+    const previewModal = new bootstrap.Modal(document.getElementById('previewModal'));
+    
+    if (previewBtn) {
+      previewBtn.addEventListener('click', function() {
+        // In a real implementation, you would collect form data and generate a preview
+        // This is a simplified example
+        const previewContent = document.getElementById('preview-content');
+        previewContent.innerHTML = `
+          <div class="alert alert-info">
+            <h6>Notification Preview</h6>
+            <p>This would show a preview of your notification with the current form data.</p>
+            <p>In a real implementation, you would extract values from the form and display them here.</p>
+          </div>
+        `;
+        previewModal.show();
+      });
+    }
+    
+    // Form validation styling
+    const form = document.getElementById('notification-form');
+    if (form) {
+      form.addEventListener('submit', function(event) {
+        // Add was-validated class for Bootstrap validation styling
+        if (!form.checkValidity()) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+        form.classList.add('was-validated');
+      });
+    }
+  });
+</script>
 {% endblock %}

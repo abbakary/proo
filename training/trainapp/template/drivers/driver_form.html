@@ -1,31 +1,549 @@
 {% extends "base.html" %}
 {% block title %}{{ title }}{% endblock %}
+
 {% block content %}
 <div class="container-fluid">
-  <div class="page-title">
-    <div class="row">
-      <div class="col-6"><h4>{{ title }}</h4></div>
-      <div class="col-6 text-end"><a class="btn btn-outline-secondary" href="{% url 'trainapp:driver_list' %}">Back</a></div>
+  <!-- Page Header -->
+ 
+  
+  <!-- Main Form Card -->
+  <div class="card shadow-lg">
+    <div class="card-header bg-gradient-primary text-white py-3">
+      <h5 class="card-title mb-0">
+        <i class="fas fa-id-card me-2"></i>Driver Information
+      </h5>
     </div>
-  </div>
-  <div class="card">
-    <div class="card-body">
-      <form method="post" enctype="multipart/form-data" novalidate>
+    <div class="card-body p-4">
+      <form method="post" enctype="multipart/form-data" novalidate id="driver-form">
         {% csrf_token %}
-        <div class="row g-3">
-          {% for field in form %}
-            <div class="col-md-6">
-              <label class="form-label">{{ field.label }}</label>
-              {{ field }}
-              {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
-            </div>
-          {% endfor %}
+        
+        <!-- Non-field Errors -->
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger d-flex align-items-center" role="alert">
+          <i class="fas fa-exclamation-triangle me-2 fs-5"></i>
+          <div>
+            <strong>Please correct the following errors:</strong>
+            <ul class="mb-0 mt-1 ps-3">
+              {% for error in form.non_field_errors %}
+              <li>{{ error }}</li>
+              {% endfor %}
+            </ul>
+          </div>
         </div>
-        <div class="mt-3">
-          <button class="btn btn-primary" type="submit">Save</button>
+        {% endif %}
+        
+        <div class="row g-4">
+          <!-- Personal Information Section -->
+          <div class="col-12">
+            <div class="section-header">
+              <i class="fas fa-user-circle me-2"></i>Personal Information
+            </div>
+          </div>
+          
+          {% for field in form %}
+            {% if field.name in 'first_name,last_name,phone,email' %}
+            <div class="col-md-6">
+              <div class="form-group">
+                <label for="{{ field.id_for_label }}" class="form-label">
+                  {% if field.name == 'first_name' %}
+                    <i class="fas fa-signature me-2"></i>
+                  {% elif field.name == 'last_name' %}
+                    <i class="fas fa-signature me-2"></i>
+                  {% elif field.name == 'phone' %}
+                    <i class="fas fa-phone me-2"></i>
+                  {% elif field.name == 'email' %}
+                    <i class="fas fa-envelope me-2"></i>
+                  {% endif %}
+                  {{ field.label }}
+                  {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+                </label>
+                
+                <div class="input-group">
+                  {{ field }}
+                  {% if field.help_text %}
+                  <span class="input-group-text help-tooltip" data-bs-toggle="tooltip" title="{{ field.help_text }}">
+                    <i class="fas fa-question-circle"></i>
+                  </span>
+                  {% endif %}
+                </div>
+                
+                {% if field.errors %}
+                <div class="error-message">
+                  <i class="fas fa-exclamation-circle me-1"></i>{{ field.errors|striptags }}
+                </div>
+                {% endif %}
+              </div>
+            </div>
+            {% endif %}
+          {% endfor %}
+          
+          <!-- License & Company Section -->
+          <div class="col-12">
+            <div class="section-header mt-4">
+              <i class="fas fa-id-card-alt me-2"></i>License & Company Details
+            </div>
+          </div>
+          
+          {% for field in form %}
+            {% if field.name in 'license_no,company,batch' %}
+            <div class="col-md-6">
+              <div class="form-group">
+                <label for="{{ field.id_for_label }}" class="form-label">
+                  {% if field.name == 'license_no' %}
+                    <i class="fas fa-id-card me-2"></i>
+                  {% elif field.name == 'company' %}
+                    <i class="fas fa-building me-2"></i>
+                  {% elif field.name == 'batch' %}
+                    <i class="fas fa-users me-2"></i>
+                  {% endif %}
+                  {{ field.label }}
+                  {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+                </label>
+                
+                <div class="input-group">
+                  {{ field }}
+                  {% if field.help_text %}
+                  <span class="input-group-text help-tooltip" data-bs-toggle="tooltip" title="{{ field.help_text }}">
+                    <i class="fas fa-question-circle"></i>
+                  </span>
+                  {% endif %}
+                </div>
+                
+                {% if field.errors %}
+                <div class="error-message">
+                  <i class="fas fa-exclamation-circle me-1"></i>{{ field.errors|striptags }}
+                </div>
+                {% endif %}
+              </div>
+            </div>
+            {% endif %}
+          {% endfor %}
+          
+          <!-- Additional Information Section -->
+          <div class="col-12">
+            <div class="section-header mt-4">
+              <i class="fas fa-info-circle me-2"></i>Additional Information
+            </div>
+          </div>
+          
+          {% for field in form %}
+            {% if field.name not in 'first_name,last_name,phone,email,license_no,company,batch' %}
+            <div class="col-md-6">
+              <div class="form-group">
+                <label for="{{ field.id_for_label }}" class="form-label">
+                  {% if field.name == 'address' %}
+                    <i class="fas fa-map-marker-alt me-2"></i>
+                  {% elif field.name == 'date_of_birth' %}
+                    <i class="fas fa-calendar-alt me-2"></i>
+                  {% elif field.name == 'profile_picture' %}
+                    <i class="fas fa-camera me-2"></i>
+                  {% elif field.name == 'status' %}
+                    <i class="fas fa-toggle-on me-2"></i>
+                  {% else %}
+                    <i class="fas fa-pen me-2"></i>
+                  {% endif %}
+                  {{ field.label }}
+                  {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+                </label>
+                
+                <div class="input-group">
+                  {{ field }}
+                  {% if field.help_text %}
+                  <span class="input-group-text help-tooltip" data-bs-toggle="tooltip" title="{{ field.help_text }}">
+                    <i class="fas fa-question-circle"></i>
+                  </span>
+                  {% endif %}
+                </div>
+                
+                {% if field.errors %}
+                <div class="error-message">
+                  <i class="fas fa-exclamation-circle me-1"></i>{{ field.errors|striptags }}
+                </div>
+                {% endif %}
+                
+                {% if field.help_text and field.name != 'profile_picture' %}
+                <div class="help-text">
+                  <i class="fas fa-info-circle me-1"></i>{{ field.help_text }}
+                </div>
+                {% endif %}
+              </div>
+            </div>
+            {% endif %}
+          {% endfor %}
+          
+          <!-- Profile Picture Preview -->
+          {% if form.instance.profile_picture %}
+          <div class="col-12">
+            <div class="form-group">
+              <label class="form-label">
+                <i class="fas fa-image me-2"></i>Current Profile Picture
+              </label>
+              <div class="profile-picture-preview">
+                <img src="{{ form.instance.profile_picture.url }}" alt="Current profile picture" class="preview-image">
+                <div class="preview-overlay">
+                  <span class="preview-text">Current Photo</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+        
+        <!-- Form Actions -->
+        <div class="form-actions mt-5 pt-4 border-top">
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+            <div class="form-text text-muted">
+              <i class="fas fa-info-circle me-1"></i>
+              Fields marked with <span class="text-danger">*</span> are required
+            </div>
+            <div class="d-flex gap-2">
+              <a href="{% url 'trainapp:driver_list' %}" class="btn btn-lg btn-outline-secondary">
+                <i class="fas fa-times me-2"></i>Cancel
+              </a>
+              <button class="btn btn-lg btn-primary" type="submit">
+                <i class="fas fa-save me-2"></i>Save Driver
+              </button>
+            </div>
+          </div>
         </div>
       </form>
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Enhanced Styling */
+.page-header {
+  border-bottom: 1px solid #e9ecef;
+  padding-bottom: 1rem;
+}
+
+.bg-gradient-primary {
+  background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%) !important;
+}
+
+.card {
+  border: none;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.section-header {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #495057;
+  padding: 1rem 1.5rem;
+  background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+  border-radius: 12px;
+  border-left: 4px solid #0d6efd;
+  margin-bottom: 1rem;
+}
+
+.form-group {
+  margin-bottom: 1.5rem;
+  position: relative;
+}
+
+.form-label {
+  font-weight: 600;
+  color: #495057;
+  margin-bottom: 0.75rem;
+  display: block;
+}
+
+.input-group {
+  position: relative;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  border-radius: 10px;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+.input-group:focus-within {
+  box-shadow: 0 4px 15px rgba(13, 110, 253, 0.2);
+  transform: translateY(-2px);
+}
+
+.form-control, .form-select, .form-control-file {
+  border: 2px solid #e9ecef;
+  border-radius: 10px;
+  padding: 0.875rem 1rem;
+  font-size: 0.95rem;
+  transition: all 0.3s ease;
+  background: #fff;
+}
+
+.form-control:focus, .form-select:focus {
+  border-color: #0d6efd;
+  box-shadow: none;
+  background: #fafbff;
+}
+
+.input-group-text.help-tooltip {
+  background: #f8f9fa;
+  border: 2px solid #e9ecef;
+  border-left: none;
+  color: #6c757d;
+  cursor: help;
+  transition: all 0.3s ease;
+}
+
+.input-group-text.help-tooltip:hover {
+  background: #0d6efd;
+  color: white;
+}
+
+.error-message {
+  color: #dc3545;
+  font-size: 0.875rem;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: rgba(220, 53, 69, 0.05);
+  border-radius: 6px;
+  border-left: 3px solid #dc3545;
+}
+
+.help-text {
+  color: #6c757d;
+  font-size: 0.875rem;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: rgba(13, 110, 253, 0.05);
+  border-radius: 6px;
+  border-left: 3px solid #0d6efd;
+}
+
+/* Profile Picture Preview */
+.profile-picture-preview {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+.preview-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.preview-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+  color: white;
+  padding: 0.5rem;
+  text-align: center;
+}
+
+.preview-text {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+/* Form Actions */
+.form-actions {
+  background: #f8f9fa;
+  margin: 0 -1.5rem -1.5rem;
+  padding: 1.5rem;
+}
+
+.btn {
+  border-radius: 10px;
+  padding: 0.875rem 2rem;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  border: 2px solid transparent;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #0d6efd, #0a58ca);
+  box-shadow: 0 4px 15px rgba(13, 110, 253, 0.3);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(13, 110, 253, 0.4);
+}
+
+.btn-outline-secondary {
+  border: 2px solid #6c757d;
+  color: #6c757d;
+}
+
+.btn-outline-secondary:hover {
+  background: #6c757d;
+  border-color: #6c757d;
+  color: white;
+  transform: translateY(-2px);
+}
+
+/* File Input Styling */
+input[type="file"] {
+  padding: 0.75rem;
+}
+
+input[type="file"]::file-selector-button {
+  background: linear-gradient(135deg, #0d6efd, #0a58ca);
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  margin-right: 1rem;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+input[type="file"]::file-selector-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(13, 110, 253, 0.3);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .card-body {
+    padding: 1.5rem;
+  }
+  
+  .section-header {
+    padding: 0.875rem 1rem;
+    font-size: 1rem;
+  }
+  
+  .btn {
+    width: 100%;
+    margin-bottom: 0.5rem;
+  }
+  
+  .form-actions .d-flex {
+    flex-direction: column;
+    width: 100%;
+  }
+  
+  .profile-picture-preview {
+    width: 120px;
+    height: 120px;
+  }
+}
+
+/* Animation for form interactions */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.form-group {
+  animation: fadeIn 0.5s ease-out;
+}
+
+/* Success state for valid fields */
+.form-control:valid:not(:focus) {
+  border-color: #198754;
+  background: rgba(25, 135, 84, 0.02);
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Initialize Bootstrap tooltips
+  const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+  const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+    return new bootstrap.Tooltip(tooltipTriggerEl);
+  });
+  
+  // Add form-control class to all inputs
+  const formElements = document.querySelectorAll('input, select, textarea');
+  formElements.forEach(element => {
+    if (!element.classList.contains('form-check-input')) {
+      element.classList.add('form-control');
+    }
+  });
+  
+  // Real-time validation feedback
+  const inputs = document.querySelectorAll('input, select, textarea');
+  inputs.forEach(input => {
+    input.addEventListener('blur', function() {
+      if (this.value.trim() !== '') {
+        this.classList.add('touched');
+      }
+      validateField(this);
+    });
+    
+    input.addEventListener('input', function() {
+      if (this.classList.contains('touched')) {
+        validateField(this);
+      }
+    });
+  });
+  
+  function validateField(field) {
+    const formGroup = field.closest('.form-group');
+    const errorDiv = formGroup.querySelector('.error-message');
+    
+    if (field.validity.valid) {
+      field.classList.remove('is-invalid');
+      field.classList.add('is-valid');
+      if (errorDiv) {
+        errorDiv.style.display = 'none';
+      }
+    } else {
+      field.classList.remove('is-valid');
+      field.classList.add('is-invalid');
+    }
+  }
+  
+  // Profile picture preview for new uploads
+  const profilePictureInput = document.querySelector('input[type="file"]');
+  if (profilePictureInput) {
+    profilePictureInput.addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          // Create or update preview
+          let preview = document.querySelector('.profile-picture-preview');
+          if (!preview) {
+            preview = document.createElement('div');
+            preview.className = 'profile-picture-preview mt-3';
+            profilePictureInput.closest('.form-group').appendChild(preview);
+          }
+          
+          preview.innerHTML = `
+            <img src="${e.target.result}" alt="Preview" class="preview-image">
+            <div class="preview-overlay">
+              <span class="preview-text">New Photo</span>
+            </div>
+          `;
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+  }
+  
+  // Form submission enhancement
+  const form = document.getElementById('driver-form');
+  form.addEventListener('submit', function(e) {
+    const submitBtn = this.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    
+    // Show loading state
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Saving...';
+    submitBtn.disabled = true;
+    
+    // Re-enable after 5 seconds in case of error
+    setTimeout(() => {
+      submitBtn.innerHTML = originalText;
+      submitBtn.disabled = false;
+    }, 5000);
+  });
+});
+</script>
 {% endblock %}

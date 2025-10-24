@@ -123,7 +123,7 @@
                     </div>
                     <div class="info-row">
                         <span class="info-label">Incorrect Answers</span>
-                        <span class="info-value text-danger">{{ marked_submission.total_questions|add:-marked_submission.total_correct }}</span>
+                        <span class="info-value text-danger" id="incorrect-count">{{ marked_submission.total_questions|add:marked_submission.total_correct }}</span>
                     </div>
                 </div>
             </div>
@@ -142,7 +142,11 @@ let currentPage = 1;
 let zoomLevel = 1;
 const canvas = document.getElementById('pdf-canvas');
 const ctx = canvas.getContext('2d');
+{% if marked_submission and marked_submission.marked_pdf_file %}
 const pdfUrl = '{{ marked_submission.marked_pdf_file.url }}';
+{% else %}
+const pdfUrl = '';
+{% endif %}
 
 async function initializePDF() {
     try {
@@ -210,8 +214,17 @@ document.getElementById('pdf-zoom-in-btn').addEventListener('click', () => {
     renderPage(currentPage);
 });
 
-// Initialize PDF when page loads
+// Calculate incorrect answers
 document.addEventListener('DOMContentLoaded', () => {
+    const total = {% if marked_submission and marked_submission.total_questions %}{{ marked_submission.total_questions }}{% else %}0{% endif %};
+    const correct = {% if marked_submission and marked_submission.total_correct %}{{ marked_submission.total_correct }}{% else %}0{% endif %};
+    const incorrect = total - correct;
+
+    const incorrectElement = document.getElementById('incorrect-count');
+    if (incorrectElement) {
+        incorrectElement.textContent = incorrect;
+    }
+
     if (pdfUrl && pdfUrl.trim() !== '') {
         initializePDF();
     } else {
@@ -392,8 +405,8 @@ document.addEventListener('DOMContentLoaded', () => {
 }
 
 .score-circle {
-    width: 100px;
-    height: 100px;
+    width: 120px;
+    height: 120px;
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -405,7 +418,7 @@ document.addEventListener('DOMContentLoaded', () => {
 }
 
 .score-value {
-    font-size: 1.8rem;
+    font-size: 2.2rem;
     font-weight: bold;
     line-height: 1;
 }

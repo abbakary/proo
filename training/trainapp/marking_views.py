@@ -162,11 +162,18 @@ def view_marked_submission(request, submission_id: int):
 
     marked_submission = MarkedExamSubmission.objects.filter(submission=submission).first()
 
-    if not marked_submission or not marked_submission.is_generated:
+    if not marked_submission:
+        return render(request, 'exams/marked_submission_viewer.html', {
+            'submission': submission,
+            'marked_submission': None,
+            'error': 'This exam has not been marked yet.',
+        }, status=404)
+
+    if not marked_submission.is_generated or not marked_submission.marked_pdf_file:
         return render(request, 'exams/marked_submission_viewer.html', {
             'submission': submission,
             'marked_submission': marked_submission,
-            'error': 'This exam paper has not been marked yet.',
+            'error': 'The marked PDF could not be generated. Please contact your administrator.',
         }, status=404)
 
     return render(request, 'exams/marked_submission_viewer.html', {

@@ -5,7 +5,7 @@
 {% block extra_css %}
 <style>
   .dashboard-wrapper {
-    background: #f5f6fb;
+    background: #f8fafc;
     min-height: 100vh;
   }
   
@@ -13,56 +13,76 @@
     margin-bottom: 2rem;
   }
   
+  /* Enhanced KPI Cards */
   .stats-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: 1.5rem;
     margin-bottom: 2rem;
   }
   
   .stat-card {
     background: white;
-    border-radius: 12px;
+    border-radius: 16px;
     padding: 1.5rem;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
     transition: all 0.3s ease;
-    border-left: 4px solid #667eea;
+    border: 1px solid #f1f5f9;
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background: linear-gradient(90deg, #667eea, #764ba2);
   }
   
   .stat-card:hover {
     transform: translateY(-5px);
-    box-shadow: 0 8px 16px rgba(0,0,0,0.12);
+    box-shadow: 0 12px 24px rgba(0,0,0,0.1);
   }
   
-  .stat-card.primary {
-    border-left-color: #667eea;
+  .stat-card.primary::before {
+    background: linear-gradient(90deg, #667eea, #764ba2);
   }
   
-  .stat-card.warning {
-    border-left-color: #f59e0b;
+  .stat-card.warning::before {
+    background: linear-gradient(90deg, #f59e0b, #f97316);
   }
   
-  .stat-card.success {
-    border-left-color: #22c55e;
+  .stat-card.success::before {
+    background: linear-gradient(90deg, #22c55e, #16a34a);
   }
   
-  .stat-card.danger {
-    border-left-color: #ef4444;
+  .stat-card.danger::before {
+    background: linear-gradient(90deg, #ef4444, #dc2626);
   }
   
-  .stat-card.secondary {
-    border-left-color: #8b5cf6;
+  .stat-card.secondary::before {
+    background: linear-gradient(90deg, #8b5cf6, #7c3aed);
+  }
+  
+  .stat-card-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1rem;
   }
   
   .stat-icon {
-    width: 60px;
-    height: 60px;
-    border-radius: 10px;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.5rem;
-    margin-bottom: 1rem;
+    font-size: 1.25rem;
+    flex-shrink: 0;
   }
   
   .stat-icon.primary-light {
@@ -90,36 +110,51 @@
     color: #8b5cf6;
   }
   
+  .stat-trend {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 20px;
+    background: rgba(34, 197, 94, 0.1);
+    color: #16a34a;
+  }
+  
+  .stat-trend.negative {
+    background: rgba(239, 68, 68, 0.1);
+    color: #dc2626;
+  }
+  
+  .stat-trend.neutral {
+    background: rgba(100, 116, 139, 0.1);
+    color: #64748b;
+  }
+  
   .stat-label {
     font-size: 0.875rem;
-    color: #6b7280;
+    color: #64748b;
     font-weight: 500;
     margin-bottom: 0.5rem;
   }
   
   .stat-value {
-    font-size: 2rem;
+    font-size: 2.25rem;
     font-weight: 700;
-    color: #1f2937;
+    color: #0f172a;
     margin-bottom: 0.5rem;
+    line-height: 1;
   }
   
-  .stat-change {
-    font-size: 0.85rem;
-    color: #6b7280;
+  .stat-description {
+    font-size: 0.8rem;
+    color: #94a3b8;
     display: flex;
     align-items: center;
     gap: 0.25rem;
   }
   
-  .stat-change.positive {
-    color: #22c55e;
-  }
-  
-  .stat-change.negative {
-    color: #ef4444;
-  }
-  
+  /* Enhanced Card Layout */
   .card-section {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
@@ -146,7 +181,7 @@
     flex-wrap: wrap;
     margin-top: 1.5rem;
     padding-top: 1.5rem;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid #e2e8f0;
   }
   
   .legend-item {
@@ -164,16 +199,16 @@
   
   .card {
     background: white;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-    border: none;
+    border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    border: 1px solid #f1f5f9;
     overflow: hidden;
   }
   
   .card-header {
-    background: #f9fafb;
+    background: #f8fafc;
     padding: 1.5rem;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid #e2e8f0;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -183,7 +218,7 @@
     margin: 0;
     font-size: 1.125rem;
     font-weight: 600;
-    color: #1f2937;
+    color: #0f172a;
   }
   
   .card-header-link {
@@ -192,6 +227,9 @@
     font-size: 0.875rem;
     font-weight: 500;
     transition: color 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
   }
   
   .card-header-link:hover {
@@ -204,6 +242,7 @@
   
   .table-responsive {
     overflow-x: auto;
+    border-radius: 8px;
   }
   
   .table {
@@ -212,8 +251,8 @@
   }
   
   .table thead th {
-    background: #f3f4f6;
-    color: #374151;
+    background: #f1f5f9;
+    color: #475569;
     font-weight: 600;
     border: none;
     padding: 1rem;
@@ -224,12 +263,12 @@
   
   .table tbody td {
     padding: 1rem;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid #e2e8f0;
     vertical-align: middle;
   }
   
   .table tbody tr:hover {
-    background: #f9fafb;
+    background: #f8fafc;
   }
   
   .table tbody tr:last-child td {
@@ -271,21 +310,23 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 1rem;
-    border-radius: 8px;
-    border: 2px solid #e5e7eb;
+    padding: 1.25rem 0.75rem;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
     background: white;
     cursor: pointer;
     text-decoration: none;
-    color: #374151;
+    color: #475569;
     transition: all 0.2s;
-    gap: 0.5rem;
+    gap: 0.75rem;
   }
   
   .action-btn:hover {
     border-color: #667eea;
     background: rgba(102, 126, 234, 0.05);
     color: #667eea;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(102, 126, 234, 0.1);
   }
   
   .action-btn i {
@@ -300,13 +341,13 @@
   
   .section-divider {
     height: 1px;
-    background: #e5e7eb;
+    background: #e2e8f0;
     margin: 2rem 0;
   }
   
   .text-muted-sm {
     font-size: 0.8rem;
-    color: #9ca3af;
+    color: #94a3b8;
   }
   
   .driver-info {
@@ -331,24 +372,56 @@
   
   .driver-name {
     font-weight: 500;
-    color: #1f2937;
+    color: #0f172a;
   }
   
   .empty-state {
     text-align: center;
-    padding: 2rem;
-    color: #9ca3af;
+    padding: 3rem 2rem;
+    color: #94a3b8;
   }
   
   .empty-state-icon {
-    font-size: 2.5rem;
-    margin-bottom: 0.5rem;
+    font-size: 3rem;
+    margin-bottom: 1rem;
     opacity: 0.5;
+  }
+  
+  .empty-state p {
+    margin: 0;
+    font-size: 0.9rem;
   }
   
   .row-full {
     display: grid;
     grid-template-columns: 1fr;
+  }
+  
+  /* Progress bars for pending tasks */
+  .progress-container {
+    margin-top: 1rem;
+  }
+  
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+    font-size: 0.8rem;
+    color: #64748b;
+  }
+  
+  .progress-bar {
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+    border-radius: 3px;
+    transition: width 0.5s ease;
   }
   
   @media (max-width: 768px) {
@@ -363,7 +436,17 @@
     }
     
     .stat-value {
-      font-size: 1.5rem;
+      font-size: 1.75rem;
+    }
+    
+    .stat-card-info {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+    
+    .stat-trend {
+      align-self: flex-start;
     }
   }
 </style>
@@ -376,8 +459,7 @@
     <div class="page-title">
       <div class="row align-items-center mb-4">
         <div class="col-auto">
-          <h3 class="f-w-700" style="margin: 0; font-size: 1.75rem;">Dashboard Overview</h3>
-          <p class="text-muted mb-0">Welcome back! Here's what's happening with your training system today.</p>
+         
         </div>
       </div>
     </div>
@@ -386,32 +468,56 @@
     <div class="stats-grid">
       <!-- Total Drivers -->
       <div class="stat-card primary">
-        <div class="stat-icon primary-light"><i class="fa fa-users"></i></div>
-        <div class="stat-label">Total Drivers</div>
-        <div class="stat-value">{{ drivers_count }}</div>
-        <div class="stat-change positive">
+        <div class="stat-card-info">
+          <div>
+            <div class="stat-label">Total Drivers</div>
+            <div class="stat-value">{{ drivers_count }}</div>
+            <div class="stat-description">
+              <i class="fa fa-calendar"></i>
+              <span>{{ new_drivers_this_week }} added this week</span>
+            </div>
+          </div>
+          <div class="stat-icon primary-light"><i class="fa fa-users"></i></div>
+        </div>
+        <div class="stat-trend positive">
           <i class="fa fa-arrow-up"></i>
-          <span>{{ new_drivers_this_week }} added this week</span>
+          <span>{{ new_drivers_this_week }} new</span>
         </div>
       </div>
 
       <!-- Total Batches -->
       <div class="stat-card warning">
-        <div class="stat-icon warning-light"><i class="fa fa-layers"></i></div>
-        <div class="stat-label">Total Batches</div>
-        <div class="stat-value">{{ batch_count }}</div>
-        <div class="stat-change">
+        <div class="stat-card-info">
+          <div>
+            <div class="stat-label">Total Batches</div>
+            <div class="stat-value">{{ batch_count }}</div>
+            <div class="stat-description">
+              <i class="fa fa-clock-o"></i>
+              <span>{{ upcoming_total }} upcoming sessions</span>
+            </div>
+          </div>
+          <div class="stat-icon warning-light"><i class="fa fa-layers"></i></div>
+        </div>
+        <div class="stat-trend neutral">
           <i class="fa fa-calendar"></i>
-          <span>{{ upcoming_total }} upcoming sessions</span>
+          <span>{{ upcoming_total }} upcoming</span>
         </div>
       </div>
 
       <!-- Total Exams -->
       <div class="stat-card success">
-        <div class="stat-icon success-light"><i class="fa fa-file-text"></i></div>
-        <div class="stat-label">Total Exams</div>
-        <div class="stat-value">{{ exams_count }}</div>
-        <div class="stat-change">
+        <div class="stat-card-info">
+          <div>
+            <div class="stat-label">Total Exams</div>
+            <div class="stat-value">{{ exams_count }}</div>
+            <div class="stat-description">
+              <i class="fa fa-check-circle"></i>
+              <span>{{ scored_count }} scored</span>
+            </div>
+          </div>
+          <div class="stat-icon success-light"><i class="fa fa-file-text"></i></div>
+        </div>
+        <div class="stat-trend positive">
           <i class="fa fa-check"></i>
           <span>{{ scored_count }} scored</span>
         </div>
@@ -419,21 +525,42 @@
 
       <!-- Total Submissions -->
       <div class="stat-card secondary">
-        <div class="stat-icon secondary-light"><i class="fa fa-inbox"></i></div>
-        <div class="stat-label">Total Submissions</div>
-        <div class="stat-value">{{ submissions_total }}</div>
-        <div class="stat-change">
-          <i class="fa fa-hourglass-half"></i>
-          <span>{{ pending_score }} pending scoring</span>
+        <div class="stat-card-info">
+          <div>
+            <div class="stat-label">Total Submissions</div>
+            <div class="stat-value">{{ submissions_total }}</div>
+            <div class="stat-description">
+              <i class="fa fa-hourglass-half"></i>
+              <span>{{ pending_score }} pending scoring</span>
+            </div>
+          </div>
+          <div class="stat-icon secondary-light"><i class="fa fa-inbox"></i></div>
+        </div>
+        <div class="progress-container">
+          <div class="progress-label">
+            <span>Scoring Progress</span>
+            <span>{{ scored_count }}/{{ submissions_total }}</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" style="width: {% widthratio scored_count submissions_total 100 %}%"></div>
+          </div>
         </div>
       </div>
 
       <!-- Scored Submissions -->
       <div class="stat-card primary">
-        <div class="stat-icon primary-light"><i class="fa fa-check-circle"></i></div>
-        <div class="stat-label">Submissions Scored</div>
-        <div class="stat-value">{{ scored_count }}</div>
-        <div class="stat-change positive">
+        <div class="stat-card-info">
+          <div>
+            <div class="stat-label">Submissions Scored</div>
+            <div class="stat-value">{{ scored_count }}</div>
+            <div class="stat-description">
+              <i class="fa fa-calendar"></i>
+              <span>{{ new_submissions_this_week }} this week</span>
+            </div>
+          </div>
+          <div class="stat-icon primary-light"><i class="fa fa-check-circle"></i></div>
+        </div>
+        <div class="stat-trend positive">
           <i class="fa fa-arrow-up"></i>
           <span>{{ new_submissions_this_week }} this week</span>
         </div>
@@ -441,12 +568,20 @@
 
       <!-- Pending Scoring -->
       <div class="stat-card danger">
-        <div class="stat-icon danger-light"><i class="fa fa-clock-o"></i></div>
-        <div class="stat-label">Pending Scoring</div>
-        <div class="stat-value">{{ pending_score }}</div>
-        <div class="stat-change negative">
+        <div class="stat-card-info">
+          <div>
+            <div class="stat-label">Pending Scoring</div>
+            <div class="stat-value">{{ pending_score }}</div>
+            <div class="stat-description">
+              <i class="fa fa-exclamation-triangle"></i>
+              <span>Need immediate attention</span>
+            </div>
+          </div>
+          <div class="stat-icon danger-light"><i class="fa fa-clock-o"></i></div>
+        </div>
+        <div class="stat-trend negative">
           <i class="fa fa-arrow-right"></i>
-          <span>Need attention</span>
+          <span>Action required</span>
         </div>
       </div>
     </div>
@@ -498,7 +633,9 @@
       <div class="card">
         <div class="card-header">
           <h5>Recent Submissions</h5>
-          <a href="{% url 'trainapp:exam_list' %}" class="card-header-link">View All</a>
+          <a href="{% url 'trainapp:exam_list' %}" class="card-header-link">
+            View All <i class="fa fa-arrow-right"></i>
+          </a>
         </div>
         <div class="card-body p-0">
           {% if recent_submissions %}
@@ -589,7 +726,9 @@
         <div class="card">
           <div class="card-header">
             <h5>Recent Exams</h5>
-            <a href="{% url 'trainapp:exam_list' %}" class="card-header-link">View All</a>
+            <a href="{% url 'trainapp:exam_list' %}" class="card-header-link">
+              View All <i class="fa fa-arrow-right"></i>
+            </a>
           </div>
           <div class="card-body p-0">
             {% if recent_exams %}
@@ -642,7 +781,9 @@
       <div class="card">
         <div class="card-header">
           <h5>Pending Score Reviews</h5>
-          <a href="{% url 'trainapp:score_submissions' %}" class="card-header-link">Score Now</a>
+          <a href="{% url 'trainapp:score_submissions' %}" class="card-header-link">
+            Score Now <i class="fa fa-arrow-right"></i>
+          </a>
         </div>
         <div class="card-body p-0">
           {% if pending_submissions %}
@@ -694,7 +835,9 @@
       <div class="card">
         <div class="card-header">
           <h5>Top Performing Drivers</h5>
-          <a href="{% url 'trainapp:driver_list' %}" class="card-header-link">View All</a>
+          <a href="{% url 'trainapp:driver_list' %}" class="card-header-link">
+            View All <i class="fa fa-arrow-right"></i>
+          </a>
         </div>
         <div class="card-body p-0">
           {% if top_performing_drivers %}
@@ -774,7 +917,7 @@
               backgroundColor: ['#60a5fa', '#f59e0b', '#22c55e'],
               borderColor: '#ffffff',
               borderWidth: 3,
-              hoverBorderColor: '#f5f6fb',
+              hoverBorderColor: '#f8fafc',
               hoverBorderWidth: 3
             }]
           },

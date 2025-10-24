@@ -1,51 +1,299 @@
 {% extends "base.html" %}
-{% block title %}Exams{% endblock %}
+{% block title %}Exams Management{% endblock %}
 {% block content %}
 <div class="container-fluid">
-  <div class="page-title">
-    <div class="row">
-      <div class="col-6"><h4>Exams</h4></div>
-      <div class="col-6 text-end"><a class="btn btn-primary" href="{% url 'trainapp:exam_upload' %}">Upload Exam</a></div>
+  <!-- Quick Actions -->
+  <div class="card mb-4">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <div class="d-flex align-items-center p-3 border rounded bg-light">
+            <div class="flex-shrink-0 me-3">
+              <i class="fas fa-search fa-2x text-primary"></i>
+            </div>
+            <div class="flex-grow-1">
+              <h6 class="mb-1">Find Exams</h6>
+              <input type="text" class="form-control form-control-sm" placeholder="Search exams..." id="examSearch">
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="d-flex align-items-center p-3 border rounded bg-light">
+            <div class="flex-shrink-0 me-3">
+              <i class="fas fa-filter fa-2x text-info"></i>
+            </div>
+            <div class="flex-grow-1">
+              <h6 class="mb-1">Filter by Status</h6>
+              <select class="form-select form-select-sm" id="statusFilter">
+                <option value="all">All Exams</option>
+                <option value="ready">Ready to Distribute</option>
+                <option value="distributed">Distributed</option>
+                <option value="no-batch">No Batch Assigned</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="d-flex align-items-center p-3 border rounded bg-light">
+            <div class="flex-shrink-0 me-3">
+              <i class="fas fa-sort fa-2x text-success"></i>
+            </div>
+            <div class="flex-grow-1">
+              <h6 class="mb-1">Sort By</h6>
+              <select class="form-select form-select-sm" id="sortBy">
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="title">Title A-Z</option>
+                <option value="batch">Batch Name</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
+
+  <!-- Exams Table -->
   <div class="card">
-    <div class="card-body">
+    <div class="card-header">
+      <h5 class="card-title mb-0">All Exams ({{ exams|length }})</h5>
+    </div>
+    <div class="card-body p-0">
       <div class="table-responsive">
-        <table class="table">
-          <thead>
+        <table class="table table-hover mb-0" id="examsTable">
+          <thead class="table-light">
             <tr>
-              <th>Title</th><th>Batch</th><th>Total Marks</th><th>Document</th><th>Uploaded</th><th>Actions</th>
+              <th>Exam Details</th>
+              <th>Batch</th>
+              <th>Marks</th>
+              <th>Document</th>
+              <th>Uploaded</th>
+              <th class="text-end">Actions</th>
             </tr>
           </thead>
           <tbody>
           {% for e in exams %}
-            <tr>
-              <td>{{ e.title }}</td>
-              <td>{{ e.batch|default:"-" }}</td>
-              <td>{{ e.total_marks }}</td>
+            <tr class="exam-row" data-batch="{{ e.batch.id|default:'none' }}" data-status="{{ e.batch|yesno:'distributed,no-batch' }}">
+              <td>
+                <div class="d-flex align-items-center">
+                  <div class="flex-shrink-0 me-3">
+                    <div class="avatar-sm bg-light rounded">
+                      <span class="avatar-title text-primary">
+                        <i class="fas fa-file-pdf"></i>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="flex-grow-1">
+                    <h6 class="mb-1">{{ e.title }}</h6>
+                    <small class="text-muted">ID: {{ e.id }}</small>
+                  </div>
+                </div>
+              </td>
+              <td>
+                {% if e.batch %}
+                  <span class="badge bg-success">{{ e.batch }}</span>
+                {% else %}
+                  <span class="badge bg-warning">No batch assigned</span>
+                {% endif %}
+              </td>
+              <td>
+                <span class="fw-semibold">{{ e.total_marks }}</span>
+                <small class="text-muted d-block">total marks</small>
+              </td>
               <td>
                 {% if e.file %}
-                  <a href="{{ e.file.url }}" target="_blank">{{ e.file.name|cut:"exam_papers/" }}</a>
-                {% else %}-{% endif %}
-              </td>
-              <td>{{ e.created_at }}</td>
-              <td class="d-flex gap-1">
-                <a class="btn btn-sm btn-outline-info" href="{% url 'trainapp:exam_view' e.id %}" target="_blank">View</a>
-                {% if e.batch %}
-                  <a class="btn btn-sm btn-outline-primary" href="{% url 'trainapp:exam_distribute' e.id %}">Distribute</a>
-                  <a class="btn btn-sm btn-outline-secondary" href="{% url 'trainapp:submission_list' e.id %}">Submissions</a>
+                  <a href="{{ e.file.url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                    <i class="fas fa-external-link-alt me-1"></i>View PDF
+                  </a>
+                  <small class="text-muted d-block mt-1">{{ e.file.size|filesizeformat }}</small>
                 {% else %}
-                  <span class="badge bg-warning">No batch</span>
+                  <span class="text-danger">No file</span>
                 {% endif %}
+              </td>
+              <td>
+                <div class="text-nowrap">{{ e.created_at|date:"M j, Y" }}</div>
+                <small class="text-muted">{{ e.created_at|timesince }} ago</small>
+              </td>
+              <td class="text-end">
+                <!-- Single dropdown for all actions -->
+                <div class="dropdown">
+                  <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-ellipsis-v"></i>
+                  </button>
+                  <ul class="dropdown-menu dropdown-menu-end">
+                    <!-- Preview/View actions -->
+                    <li>
+                      <a class="dropdown-item" href="{% url 'trainapp:exam_view' e.id %}" target="_blank">
+                        <i class="fas fa-eye me-2"></i>Preview Exam
+                      </a>
+                    </li>
+                    <li>
+                      <a class="dropdown-item" href="{% url 'trainapp:exam_view' e.id %}" target="_blank">
+                        <i class="fas fa-external-link-alt me-2"></i>Open in New Tab
+                      </a>
+                    </li>
+                    
+                    <!-- Distribution actions -->
+                    {% if e.batch %}
+                      <li>
+                        <a class="dropdown-item" href="{% url 'trainapp:exam_distribute' e.id %}">
+                          <i class="fas fa-paper-plane me-2"></i>Distribute to Batch
+                        </a>
+                      </li>
+                      <li>
+                        <a class="dropdown-item" href="{% url 'trainapp:submission_list' e.id %}">
+                          <i class="fas fa-inbox me-2"></i>View Submissions
+                        </a>
+                      </li>
+                    {% else %}
+                      <li>
+                        <a class="dropdown-item" href="{% url 'trainapp:exam_distribute' e.id %}">
+                          <i class="fas fa-link me-2"></i>Assign to Batch
+                        </a>
+                      </li>
+                    {% endif %}
+                    
+                    <!-- File actions -->
+                    {% if e.file %}
+                      <li>
+                        <a class="dropdown-item" href="{{ e.file.url }}" download>
+                          <i class="fas fa-download me-2"></i>Download PDF
+                        </a>
+                      </li>
+                    {% endif %}
+                    
+                    <!-- Divider and destructive actions -->
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                      <a class="dropdown-item text-danger" href="#">
+                        <i class="fas fa-trash me-2"></i>Delete Exam
+                      </a>
+                    </li>
+                  </ul>
+                </div>
               </td>
             </tr>
           {% empty %}
-            <tr><td colspan="6" class="text-center">No exams yet.</td></tr>
+            <tr>
+              <td colspan="6" class="text-center py-5">
+                <div class="py-4">
+                  <i class="fas fa-file-alt fa-3x text-muted mb-3"></i>
+                  <h5 class="text-muted">No exams uploaded yet</h5>
+                  <p class="text-muted mb-3">Get started by uploading your first exam paper.</p>
+                  <a class="btn btn-primary" href="{% url 'trainapp:exam_upload' %}">
+                    <i class="fas fa-upload me-2"></i>Upload First Exam
+                  </a>
+                </div>
+              </td>
+            </tr>
           {% endfor %}
           </tbody>
         </table>
       </div>
     </div>
   </div>
+
+  <!-- Batch Management Section -->
+  {% if batches %}
+  <div class="card mt-4">
+    <div class="card-header">
+      <h5 class="card-title mb-0">Batch Overview</h5>
+    </div>
+    <div class="card-body">
+      <div class="row g-3">
+        {% for batch in batches %}
+        <div class="col-md-4">
+          <div class="card border">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <h6 class="card-title mb-0">{{ batch.name }}</h6>
+                <span class="badge bg-primary">{{ batch.exam_count }} exams</span>
+              </div>
+              <p class="text-muted small mb-2">{{ batch.driver_count }} drivers</p>
+              <div class="d-grid gap-1">
+                <a href="#" class="btn btn-sm btn-outline-primary">View Exams</a>
+                <a href="#" class="btn btn-sm btn-outline-secondary">Manage Drivers</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
 </div>
+
+<style>
+.avatar-sm {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+}
+
+.card-stats .icon {
+  width: 3rem;
+  height: 3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.table th {
+  border-top: none;
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #6c757d;
+}
+
+.exam-row:hover {
+  background-color: #f8f9fa;
+}
+
+/* Ensure dropdown button has consistent styling */
+.dropdown-toggle::after {
+  display: none; /* Hide the default Bootstrap caret */
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Search functionality
+  const searchInput = document.getElementById('examSearch');
+  const statusFilter = document.getElementById('statusFilter');
+  const sortBy = document.getElementById('sortBy');
+  const examRows = document.querySelectorAll('.exam-row');
+  
+  function filterExams() {
+    const searchTerm = searchInput.value.toLowerCase();
+    const statusValue = statusFilter.value;
+    
+    examRows.forEach(row => {
+      const title = row.querySelector('h6').textContent.toLowerCase();
+      const batchStatus = row.getAttribute('data-status');
+      
+      const matchesSearch = title.includes(searchTerm);
+      const matchesStatus = statusValue === 'all' || 
+                           (statusValue === 'ready' && batchStatus === 'no-batch') ||
+                           (statusValue === 'distributed' && batchStatus === 'distributed') ||
+                           (statusValue === 'no-batch' && batchStatus === 'no-batch');
+      
+      if (matchesSearch && matchesStatus) {
+        row.style.display = '';
+      } else {
+        row.style.display = 'none';
+      }
+    });
+  }
+  
+  searchInput.addEventListener('input', filterExams);
+  statusFilter.addEventListener('change', filterExams);
+  sortBy.addEventListener('change', filterExams);
+});
+</script>
 {% endblock %}

@@ -12,30 +12,17 @@ except ImportError:
 
 
 class PDFQuestionDetector:
-    """Detects question positions in PDF files using text extraction and regex patterns.
+    """Detects question positions in PDF files using text extraction and regex patterns."""
 
-    Supports multiple question formats:
-    - Simple: 1., 2., 3., ... or 1), 2), 3), ...
-    - With sub-parts: 1(a), 1(b), 2(a), 2(b), ... or 1a), 1b), 2a), ...
-    - Q format: Q1, Q2, Q3, ...
-    - Question word: Question 1, Question 2, ...
-    - Parenthetical: (1), (2), (3), ...
-    """
-
-    # Patterns with capture groups for main question and optional sub-part
     QUESTION_PATTERNS = [
-        # Format: 1(a), 1(b), 2(a), etc. - main question in group 1, sub-part in group 2
         (r'^\s*(\d+)\s*\(\s*([a-zA-Z])\s*\)\s*[\.\):\-]?\s*', 'subpart'),
-        # Format: 1a), 1b), 2a), etc. - main question in group 1, sub-part in group 2
         (r'^\s*(\d+)\s*([a-zA-Z])\s*[\)\.\:\-]\s*', 'subpart'),
-        # Format: 1., 1), 1-, 1: (simple numbered, most common)
+        (r'^\s*(0?[0-9]+)\s+[\-]\s*', 'simple'),
         (r'^\s*(\d+)\s*[\.\):\-]\s*', 'simple'),
-        # Format: Q1, Q2, Q3
         (r'^\s*Q\s*(\d+)\s*[\.\):\-]?\s*', 'simple'),
-        # Format: Question 1, Question 2
         (r'^\s*Question\s+(\d+)\s*[\.\):\-]?\s*', 'simple'),
-        # Format: (1), (2), (3)
         (r'^\s*\(\s*(\d+)\s*\)\s*', 'simple'),
+        (r'^\s*(\d+)\s+', 'simple'),
     ]
 
     def __init__(self, pdf_path: str):
@@ -91,12 +78,7 @@ class PDFQuestionDetector:
         return text_blocks
     
     def detect_questions(self) -> Dict[str, Dict[str, Any]]:
-        """Detect question numbers and their positions in the PDF.
-
-        Returns a mapping of question identifiers to their positions.
-        For simple questions: "1", "2", "3", etc.
-        For sub-part questions: "1a", "1b", "2a", "2b", etc.
-        """
+        """Detect question numbers and their positions in the PDF."""
         text_blocks = self.extract_text_with_coordinates()
 
         question_mapping = {}
@@ -109,15 +91,13 @@ class PDFQuestionDetector:
                 if match:
                     try:
                         if question_type == 'subpart':
-                            # Sub-part question: main_num + sub_letter (e.g., "1a", "1b", "2a")
                             main_num = int(match.group(1))
                             sub_letter = match.group(2).lower()
                             question_id = f"{main_num}{sub_letter}"
                         else:
-                            # Simple question: just the number
-                            question_id = match.group(1)
+                            raw_num = match.group(1).strip()
+                            question_id = str(int(raw_num))
 
-                        # Only add if not already detected (first occurrence wins)
                         if question_id not in question_mapping:
                             question_mapping[question_id] = {
                                 "page": block["page"],
@@ -127,20 +107,18 @@ class PDFQuestionDetector:
                                 "question_type": question_type,
                             }
                             detected_questions.append(question_id)
-                    except (ValueError, IndexError):
+                    except (ValueError, IndexError, AttributeError):
                         continue
 
-        # Sort detected questions properly (numeric and alphanumeric)
         self.detected_questions = self._sort_questions(detected_questions)
         self.question_mapping = {str(q): question_mapping[q] for q in self.detected_questions}
         self.detected_questions = sorted(detected_questions)
-        
+
         return self.question_mapping
     
     def _sort_questions(self, questions: List[str]) -> List[str]:
-        """Sort questions in natural order (e.g., 1, 1a, 1b, 2, 2a, 2b, 3, etc.)"""
+        """Sort questions in natural order."""
         def sort_key(q: str) -> Tuple[int, str]:
-            # Extract main number and sub-letter
             match = re.match(r'^(\d+)([a-z])?$', str(q))
             if match:
                 main_num = int(match.group(1))
@@ -162,13 +140,6 @@ class PDFQuestionDetector:
 class PDFMarker:
     """Marks PDF submissions with correct/incorrect indicators and score summary."""
 
-    CHECKMARK = "✓"
-    CROSSMARK = "✗"
-    FONT_SIZE = 16
-    MARK_COLOR = (0, 0, 0)
-    CORRECT_COLOR = (0, 0.6, 0)
-    INCORRECT_COLOR = (0.8, 0, 0)
-    
     def __init__(self, pdf_path: str, output_path: str):
         if fitz is None:
             raise ImportError("PyMuPDF (fitz) is required for PDF processing. Install it with: pip install PyMuPDF")
@@ -199,10 +170,6 @@ class PDFMarker:
     def overlay_marks(self, marks: Dict[str, bool]) -> bool:
         """
         Overlay checkmarks or cross marks on the PDF.
-
-        Args:
-            marks: Dictionary mapping question identifier (string) to True (correct) or False (incorrect)
-                  Question identifiers can be: "1", "2", "1a", "1b", "2a", etc.
         """
         if not self.doc:
             self.open_pdf()
@@ -222,42 +189,87 @@ class PDFMarker:
                     continue
 
                 page = self.doc[page_num]
-                mark_text = self.CHECKMARK if is_correct else self.CROSSMARK
-                mark_color = self.CORRECT_COLOR if is_correct else self.INCORRECT_COLOR
-
+                
+                # Use different marking methods - try drawing shapes first
                 insertion_x = x + 250
-                insertion_y = y - 3
+                insertion_y = y
 
-                page.insert_text(
-                    (insertion_x, insertion_y),
-                    mark_text,
-                    fontsize=self.FONT_SIZE,
-                    color=mark_color,
-                    fontname="helv-Bold"
-                )
-
-                page.insert_text(
-                    (insertion_x + 20, insertion_y + 2),
-                    "",
-                    fontsize=self.FONT_SIZE - 4,
-                    color=mark_color,
-                    fontname="helv"
-                )
+                if is_correct:
+                    # Draw a green checkmark using lines
+                    self._draw_checkmark(page, insertion_x, insertion_y)
+                else:
+                    # Draw a red cross using lines
+                    self._draw_cross(page, insertion_x, insertion_y)
 
             return True
         except Exception as e:
             raise ValueError(f"Failed to overlay marks: {str(e)}")
     
+    def _draw_checkmark(self, page, x: float, y: float):
+        """Draw a checkmark using lines."""
+        try:
+            # Draw checkmark shape using lines (green)
+            points = [
+                (x, y + 10),
+                (x + 5, y + 15),
+                (x + 15, y - 5)
+            ]
+            # Draw the checkmark lines
+            page.draw_line(points[0], points[1], color=(0, 0.5, 0), width=3)
+            page.draw_line(points[1], points[2], color=(0, 0.5, 0), width=3)
+            
+            # Add a circle around it for visibility
+            page.draw_circle((x + 8, y + 5), 12, color=(0, 0.5, 0), fill=None, width=2)
+        except Exception:
+            # Fallback: try text without font specification
+            try:
+                page.insert_text(
+                    (x, y),
+                    "✓",
+                    fontsize=24,
+                    color=(0, 0.5, 0),
+                )
+            except Exception:
+                # Final fallback
+                page.insert_text(
+                    (x, y),
+                    "[OK]",
+                    fontsize=12,
+                    color=(0, 0.5, 0),
+                )
+    
+    def _draw_cross(self, page, x: float, y: float):
+        """Draw a cross using lines."""
+        try:
+            # Draw cross shape using lines (red)
+            # First diagonal
+            page.draw_line((x - 8, y - 8), (x + 8, y + 8), color=(1, 0, 0), width=3)
+            # Second diagonal
+            page.draw_line((x - 8, y + 8), (x + 8, y - 8), color=(1, 0, 0), width=3)
+            
+            # Add a circle around it for visibility
+            page.draw_circle((x, y), 12, color=(1, 0, 0), fill=None, width=2)
+        except Exception:
+            # Fallback: try text without font specification
+            try:
+                page.insert_text(
+                    (x, y),
+                    "✗",
+                    fontsize=24,
+                    color=(1, 0, 0),
+                )
+            except Exception:
+                # Final fallback
+                page.insert_text(
+                    (x, y),
+                    "[X]",
+                    fontsize=12,
+                    color=(1, 0, 0),
+                )
+    
     def add_score_summary(self, driver_name: str, exam_title: str, correct_count: int, total_questions: int, exam_date: str = "") -> bool:
         """
         Add a score summary box to the first page of the PDF.
-
-        Args:
-            driver_name: Name of the driver
-            exam_title: Title of the exam
-            correct_count: Number of correct answers
-            total_questions: Total number of questions
-            exam_date: Date of the exam (optional)
         """
         if not self.doc or len(self.doc) == 0:
             self.open_pdf()
@@ -267,9 +279,9 @@ class PDFMarker:
             percentage = (correct_count / total_questions * 100) if total_questions > 0 else 0
 
             summary_lines = [
-                "═" * 60,
+                "=" * 60,
                 "EXAM MARKING SUMMARY",
-                "═" * 60,
+                "=" * 60,
                 f"Driver: {driver_name}",
                 f"Exam: {exam_title}",
                 f"Score: {correct_count}/{total_questions} ({percentage:.1f}%)",
@@ -278,25 +290,36 @@ class PDFMarker:
             if exam_date:
                 summary_lines.append(f"Date: {exam_date}")
 
-            summary_lines.append("═" * 60)
+            summary_lines.append("=" * 60)
             summary_lines.append("")
             summary_lines.append("Legend: ✓ = Correct Answer | ✗ = Incorrect Answer")
-            summary_lines.append("═" * 60)
+            summary_lines.append("=" * 60)
 
             y_pos = 30
-            line_height = 22
+            line_height = 20
 
             for i, line in enumerate(summary_lines):
-                font_size = 13 if i in [1, 5] else 12
-                font_weight = "helv-Bold" if i in [1, 5] else "helv"
+                font_size = 14 if i in [1, len(summary_lines)-2] else 12
+                
+                try:
+                    page.insert_text(
+                        (40, y_pos),
+                        line,
+                        fontsize=font_size,
+                        color=(0, 0, 0),
+                    )
+                except Exception:
+                    # Simple fallback
+                    try:
+                        page.insert_text(
+                            (40, y_pos),
+                            line,
+                            fontsize=font_size - 2,
+                            color=(0, 0, 0),
+                        )
+                    except Exception:
+                        pass
 
-                page.insert_text(
-                    (40, y_pos),
-                    line,
-                    fontsize=font_size,
-                    color=(0, 0, 0),
-                    fontname=font_weight
-                )
                 y_pos += line_height
 
             return True
@@ -319,12 +342,6 @@ class PDFMarker:
 def detect_questions_in_pdf(pdf_path: str) -> Tuple[Dict[int, Dict[str, Any]], int]:
     """
     Detect questions in a PDF file.
-    
-    Args:
-        pdf_path: Path to the PDF file
-    
-    Returns:
-        Tuple of (question_mapping, detected_count)
     """
     detector = PDFQuestionDetector(pdf_path)
     try:
@@ -347,19 +364,6 @@ def mark_pdf_submission(
 ) -> bool:
     """
     Create a marked PDF submission with overlaid marks and score summary.
-
-    Args:
-        source_pdf: Path to the original exam PDF
-        output_pdf: Path where the marked PDF will be saved
-        driver_name: Name of the driver
-        exam_title: Title of the exam
-        marks: Dictionary mapping question identifier (string) to True (correct) or False (incorrect)
-               Question identifiers can be: "1", "2", "1a", "1b", "2a", etc.
-        question_mapping: Question position mapping from template
-        exam_date: Date of the exam
-
-    Returns:
-        True if successful, False otherwise
     """
     marker = PDFMarker(source_pdf, output_pdf)
     try:
@@ -383,13 +387,6 @@ def mark_pdf_submission(
 def generate_driver_detail_pdf(driver, submissions_data: List[Dict[str, Any]]) -> str:
     """
     Generate a comprehensive PDF report of a driver's profile and exam history.
-
-    Args:
-        driver: Driver instance
-        submissions_data: List of submission data dictionaries
-
-    Returns:
-        Path to the generated PDF file
     """
     if fitz is None:
         raise ImportError("PyMuPDF (fitz) is required for PDF processing. Install it with: pip install PyMuPDF")
@@ -405,18 +402,18 @@ def generate_driver_detail_pdf(driver, submissions_data: List[Dict[str, Any]]) -
         header_color = (51, 126, 234)
         text_color = (0, 0, 0)
 
+        # Use default fonts only
         page.insert_text(
             (40, y_pos),
             "DRIVER PROFILE & EXAM HISTORY REPORT",
             fontsize=18,
             color=header_color,
-            fontname="helv-Bold"
         )
         y_pos += section_height
 
         page.insert_text(
             (40, y_pos),
-            "─" * 90,
+            "-" * 90,
             fontsize=10,
             color=header_color,
         )
@@ -427,7 +424,6 @@ def generate_driver_detail_pdf(driver, submissions_data: List[Dict[str, Any]]) -
             "DRIVER INFORMATION",
             fontsize=14,
             color=header_color,
-            fontname="helv-Bold"
         )
         y_pos += line_height
 
@@ -447,14 +443,12 @@ def generate_driver_detail_pdf(driver, submissions_data: List[Dict[str, Any]]) -
                 f"{label}",
                 fontsize=11,
                 color=text_color,
-                fontname="helv-Bold"
             )
             page.insert_text(
                 (200, y_pos),
                 str(value),
                 fontsize=11,
                 color=text_color,
-                fontname="helv"
             )
             y_pos += line_height
 
@@ -462,7 +456,7 @@ def generate_driver_detail_pdf(driver, submissions_data: List[Dict[str, Any]]) -
 
         page.insert_text(
             (40, y_pos),
-            "─" * 90,
+            "-" * 90,
             fontsize=10,
             color=header_color,
         )
@@ -473,7 +467,6 @@ def generate_driver_detail_pdf(driver, submissions_data: List[Dict[str, Any]]) -
             "EXAM SUBMISSION HISTORY",
             fontsize=14,
             color=header_color,
-            fontname="helv-Bold"
         )
         y_pos += line_height
 
@@ -488,34 +481,30 @@ def generate_driver_detail_pdf(driver, submissions_data: List[Dict[str, Any]]) -
                 "Exam Title",
                 fontsize=10,
                 color=header_color,
-                fontname="helv-Bold"
             )
             page.insert_text(
                 (x_date, y_pos),
                 "Date",
                 fontsize=10,
                 color=header_color,
-                fontname="helv-Bold"
             )
             page.insert_text(
                 (x_score, y_pos),
                 "Score",
                 fontsize=10,
                 color=header_color,
-                fontname="helv-Bold"
             )
             page.insert_text(
                 (x_status, y_pos),
                 "Status",
                 fontsize=10,
                 color=header_color,
-                fontname="helv-Bold"
             )
             y_pos += line_height
 
             page.insert_text(
                 (40, y_pos),
-                "─" * 90,
+                "-" * 90,
                 fontsize=10,
                 color=header_color,
             )
@@ -535,21 +524,18 @@ def generate_driver_detail_pdf(driver, submissions_data: List[Dict[str, Any]]) -
                     exam_title,
                     fontsize=10,
                     color=text_color,
-                    fontname="helv"
                 )
                 page.insert_text(
                     (x_date, y_pos),
                     date_str,
                     fontsize=10,
                     color=text_color,
-                    fontname="helv"
                 )
                 page.insert_text(
                     (x_score, y_pos),
                     score_str,
                     fontsize=10,
                     color=text_color,
-                    fontname="helv"
                 )
 
                 status_color = (0, 128, 0) if status_str == "Scored" else (255, 140, 0)
@@ -558,7 +544,6 @@ def generate_driver_detail_pdf(driver, submissions_data: List[Dict[str, Any]]) -
                     status_str,
                     fontsize=10,
                     color=status_color,
-                    fontname="helv-Bold"
                 )
                 y_pos += line_height
 
@@ -573,13 +558,12 @@ def generate_driver_detail_pdf(driver, submissions_data: List[Dict[str, Any]]) -
                 "No submissions yet.",
                 fontsize=11,
                 color=text_color,
-                fontname="helv"
             )
             y_pos += line_height
 
         page.insert_text(
             (40, y_pos),
-            "─" * 90,
+            "-" * 90,
             fontsize=10,
             color=header_color,
         )
@@ -590,7 +574,6 @@ def generate_driver_detail_pdf(driver, submissions_data: List[Dict[str, Any]]) -
             f"Report Generated: {timezone.now().strftime('%d-%m-%Y %H:%M:%S')}",
             fontsize=9,
             color=(128, 128, 128),
-            fontname="helv"
         )
 
         output_path = os.path.join(
